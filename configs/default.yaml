@@ -1,0 +1,41 @@
+# Default configuration for graph-digitizer.
+# Any key can be overridden by environment variables with the GD_ prefix,
+# e.g. GD_LOG_LEVEL=DEBUG, GD_QC__SCORE_THRESHOLD=0.7
+
+log_level: INFO
+runs_dir: runs
+
+agents:
+  page-analyst: { model: claude-opus-4-8, max_turns: 30 }
+  axis-analyst: { model: claude-opus-4-8, max_turns: 40 }
+  curve-tracer: { model: claude-opus-4-8, max_turns: 50 }
+  reconciler: { model: claude-opus-4-8, max_turns: 20 }
+  qc-judge: { model: claude-opus-4-8, max_turns: 20 }
+
+preprocess:
+  denoise: true
+  deskew: true
+  max_deskew_deg: 10.0
+  clahe: true
+
+postprocess:
+  smoothing: false # off by default; recorded in provenance when enabled
+  smoothing_window: 7
+  resample_points: null
+
+qc:
+  score_threshold: 0.6
+  max_retries: 1
+
+lineformer:
+  enabled: true
+  python: .venv-lineformer/bin/python
+  runner: vendor/lineformer_runner/runner.py
+  weights: vendor/lineformer_weights/iter_3000.pth
+  config_file: vendor/lineformer/lineformer_swin_t_config.py
+  timeout_s: 300
+
+deplot:
+  enabled: true
+  model_name: google/deplot
+  max_new_tokens: 1024
