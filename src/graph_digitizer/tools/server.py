@@ -29,6 +29,32 @@ def _text(msg: str, is_error: bool = False) -> dict[str, Any]:
     return out
 
 
+def make_emit_handler(
+    output_model: type[BaseModel], sink: dict[str, Any]
+) -> Any:
+    """The emit_result handler, exposed for direct testing.
+
+    Validates the agent's payload against the stage's output model; a
+    validation error is returned as a tool error so the agent self-corrects
+    within the same conversation.
+    """
+
+    async def emit_result_handler(args: dict[str, Any]) -> dict[str, Any]:
+        try:
+            sink["result"] = output_model.model_validate(args)
+        except ValidationError as exc:
+            log.warning("emit_validation_failed", errors=exc.error_count())
+            return _text(
+                "VALIDATION ERROR — the payload does not match the required schema. "
+                f"Fix the fields below and call emit_result again:\n{exc}",
+                is_error=True,
+            )
+        log.debug("emit_accepted", model=output_model.__name__)
+        return _text("Result accepted. You are done; end your turn now.")
+
+    return emit_result_handler
+
+
 _REGION_SCHEMA = {
     "type": "object",
     "properties": {
@@ -145,6 +171,8 @@ def build_tool_server(
         except Exception as exc:
             return _text(f"ocr_region failed: {exc}", is_error=True)
 
+    emit_handler = make_emit_handler(output_model, sink)
+
     @tool(
         "emit_result",
         "Emit your final structured result. Call this exactly once, when your analysis is "
@@ -153,17 +181,7 @@ def build_tool_server(
         output_model.model_json_schema(),
     )
     async def emit_result_tool(args: dict[str, Any]) -> dict[str, Any]:
-        try:
-            sink["result"] = output_model.model_validate(args)
-        except ValidationError as exc:
-            log.warning("emit_validation_failed", errors=exc.error_count())
-            return _text(
-                "VALIDATION ERROR — the payload does not match the required schema. "
-                f"Fix the fields below and call emit_result again:\n{exc}",
-                is_error=True,
-            )
-        log.debug("emit_accepted", model=output_model.__name__)
-        return _text("Result accepted. You are done; end your turn now.")
+        return await emit_handler(args)
 
     return create_sdk_mcp_server(
         name="gd",

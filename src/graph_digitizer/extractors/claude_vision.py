@@ -30,12 +30,15 @@ class ClaudeVisionExtractor(CurveExtractor):
         self.cfg = cfg
 
     def available(self) -> bool:
-        return bool(os.environ.get("ANTHROPIC_API_KEY")) or bool(
-            os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")
+        # Direct API key, OAuth token, or a host-managed Claude Code environment
+        # (the Agent SDK spawns the claude CLI, which then carries the auth).
+        return any(
+            os.environ.get(var)
+            for var in ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDECODE")
         )
 
     def unavailable_reason(self) -> str:
-        return "ANTHROPIC_API_KEY not set"
+        return "no Claude credentials (ANTHROPIC_API_KEY / CLAUDE_CODE_OAUTH_TOKEN)"
 
     async def extract(
         self,

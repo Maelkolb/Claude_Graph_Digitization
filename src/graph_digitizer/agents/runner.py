@@ -61,13 +61,17 @@ async def run_agent(
 
     for attempt in range(1, attempts + 1):
         sink: dict[str, Any] = {}
+        # No permission_mode="bypassPermissions": the CLI rejects it under root.
+        # allowed_tools is a strict allowlist — listed tools are auto-permitted,
+        # anything else is auto-denied in headless runs, which is exactly the
+        # sandboxing we want per subagent.
         options = ClaudeAgentOptions(
             system_prompt=spec.system_prompt(),
             model=agent_cfg.model,
             max_turns=agent_cfg.max_turns,
             allowed_tools=spec.tools,
+            disallowed_tools=["Bash", "Write", "Edit", "WebSearch", "WebFetch"],
             mcp_servers={"gd": build_tool_server(ctx, output_model, sink, stage)},
-            permission_mode="bypassPermissions",
             setting_sources=[],  # do not inherit project/user Claude Code settings
         )
         log.info("agent_started", agent=name, attempt=attempt, model=agent_cfg.model)
