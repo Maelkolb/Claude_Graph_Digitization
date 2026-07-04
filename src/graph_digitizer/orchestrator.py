@@ -14,7 +14,7 @@ from .config import AppConfig
 from .extractors.base import CurveExtractor
 from .extractors.registry import all_extractors, get_extractors
 from .logging_setup import get_logger, setup_logging
-from .models import DigitizationResult, ImageInfo, PanelResult, Provenance
+from .models import AxesMetadata, DigitizationResult, ImageInfo, PanelResult, Provenance
 from .runctx import RunContext
 
 log = get_logger(__name__)
@@ -77,9 +77,21 @@ class Pipeline:
 
         panel_results: list[PanelResult] = []
         for panel_obj, panel_png in detect.panel_images(ctx, pre, page):
-            panel_result = await self._run_panel(
-                ctx, panel_obj, panel_png, extractors, stop_after
-            )
+            try:
+                panel_result = await self._run_panel(
+                    ctx, panel_obj, panel_png, extractors, stop_after
+                )
+            except Exception as exc:
+                # One broken panel must not sink the others on the same page.
+                log.error(
+                    "panel_failed", panel_id=panel_obj.panel_id, error=str(exc), exc_info=True
+                )
+                ctx.manifest.notes.append(f"panel {panel_obj.panel_id} failed: {exc}")
+                panel_result = PanelResult(
+                    panel=panel_obj,
+                    metadata=AxesMetadata(plot_bbox=panel_obj.bbox, axis_values_present=False),
+                    limitations=[f"Panel processing failed: {exc}"],
+                )
             if panel_result is not None:
                 panel_results.append(panel_result)
 

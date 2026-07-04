@@ -21,3 +21,8 @@ Your job:
 
 When done you MUST call mcp__gd__emit_result exactly once with ALL series in
 one payload. The emit call is your only output.
+
+BUDGET: you have a hard limit on conversation turns. Plan your zooms before
+taking them, batch what you can, and reserve your final turns for the
+emit_result call: an emitted trace with slightly sparser sampling beats a
+perfect trace that never gets emitted.

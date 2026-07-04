@@ -77,22 +77,28 @@ async def run_agent(
         log.info("agent_started", agent=name, attempt=attempt, model=agent_cfg.model)
 
         num_turns = 0
-        async for message in query(prompt=prompt, options=options):
-            if isinstance(message, AssistantMessage):
-                num_turns += 1
-                for block in message.content:
-                    if isinstance(block, ToolUseBlock):
-                        log.debug("agent_tool_use", agent=name, tool=block.name)
-            elif isinstance(message, ResultMessage):
-                usage = message.usage if isinstance(message.usage, dict) else None
-                prov.input_tokens = (prov.input_tokens or 0) + (
-                    _usage_int(usage, "input_tokens") or 0
-                )
-                prov.output_tokens = (prov.output_tokens or 0) + (
-                    _usage_int(usage, "output_tokens") or 0
-                )
-                if message.total_cost_usd is not None:
-                    prov.cost_usd = (prov.cost_usd or 0.0) + message.total_cost_usd
+        try:
+            async for message in query(prompt=prompt, options=options):
+                if isinstance(message, AssistantMessage):
+                    num_turns += 1
+                    for block in message.content:
+                        if isinstance(block, ToolUseBlock):
+                            log.debug("agent_tool_use", agent=name, tool=block.name)
+                elif isinstance(message, ResultMessage):
+                    usage = message.usage if isinstance(message.usage, dict) else None
+                    prov.input_tokens = (prov.input_tokens or 0) + (
+                        _usage_int(usage, "input_tokens") or 0
+                    )
+                    prov.output_tokens = (prov.output_tokens or 0) + (
+                        _usage_int(usage, "output_tokens") or 0
+                    )
+                    if message.total_cost_usd is not None:
+                        prov.cost_usd = (prov.cost_usd or 0.0) + message.total_cost_usd
+        except Exception as exc:
+            # Stream-level errors (max turns exhausted, transport hiccups) end
+            # ONE attempt, not the pipeline. An emit that already landed still
+            # counts — the agent may exhaust its turns right after emitting.
+            log.warning("agent_stream_error", agent=name, attempt=attempt, error=str(exc))
 
         if "result" in sink:
             prov.duration_s = monotonic() - t0
@@ -104,8 +110,11 @@ async def run_agent(
         log.warning("agent_no_emit", agent=name, attempt=attempt, turns=num_turns)
         prompt = (
             f"{task_prompt}\n\nIMPORTANT: your previous attempt ended WITHOUT calling "
-            "mcp__gd__emit_result. You MUST call mcp__gd__emit_result exactly once with "
-            "the complete payload — that call is your only accepted output."
+            "mcp__gd__emit_result (it may have run out of turns). Work ECONOMICALLY this "
+            "time: take only the few tool calls you strictly need, then call "
+            "mcp__gd__emit_result exactly once with the complete payload — that call is "
+            "your only accepted output. A slightly less precise emitted result beats a "
+            "perfect analysis that never gets emitted."
         )
 
     prov.duration_s = monotonic() - t0

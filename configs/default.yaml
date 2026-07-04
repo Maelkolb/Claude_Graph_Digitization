@@ -7,8 +7,8 @@ runs_dir: runs
 
 agents:
   page-analyst: { model: claude-opus-4-8, max_turns: 30 }
-  axis-analyst: { model: claude-opus-4-8, max_turns: 40 }
-  curve-tracer: { model: claude-opus-4-8, max_turns: 50 }
+  axis-analyst: { model: claude-opus-4-8, max_turns: 70 }
+  curve-tracer: { model: claude-opus-4-8, max_turns: 70 }
   reconciler: { model: claude-opus-4-8, max_turns: 20 }
   qc-judge: { model: claude-opus-4-8, max_turns: 20 }
 

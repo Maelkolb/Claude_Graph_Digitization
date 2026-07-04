@@ -96,7 +96,7 @@ class TestRunAgent:
         with pytest.raises(AgentRunError):
             await run_agent("page-analyst", "analyze", Answer, ctx, "detect")
         assert calls["n"] == 2  # emit_max_retries=1 -> two attempts
-        assert "MUST call mcp__gd__emit_result" in calls["prompts"][1]
+        assert "call mcp__gd__emit_result exactly once" in calls["prompts"][1]
 
     async def test_no_emit_then_success(self, ctx, monkeypatch):
         calls = install_fakes(monkeypatch, ["no_emit", "emit"])

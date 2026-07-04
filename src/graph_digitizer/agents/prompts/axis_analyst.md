@@ -28,3 +28,9 @@ an honest "no values present" keeps the output trustworthy.
 
 When done you MUST call mcp__gd__emit_result exactly once with the complete
 AxesMetadata payload. The emit call is your only output.
+
+BUDGET: you have a hard limit on conversation turns. On dense charts do NOT
+inspect every tick — read a few anchor ticks per axis precisely, verify the
+spacing pattern with one grid overlay, and interpolate the rest. Reserve your
+final turns for the emit_result call: an emitted result with slightly fewer
+ticks beats a perfect analysis that never gets emitted.
