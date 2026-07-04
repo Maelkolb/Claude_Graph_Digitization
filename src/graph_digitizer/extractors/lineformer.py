@@ -8,6 +8,7 @@ small runner script with the dedicated interpreter built by
 
 from __future__ import annotations
 
+import asyncio
 import json
 import subprocess
 from pathlib import Path
@@ -65,8 +66,8 @@ class LineFormerExtractor(CurveExtractor):
         ]
         log.debug("lineformer_invoking", cmd=cmd)
         try:
-            proc = subprocess.run(
-                cmd, capture_output=True, text=True, timeout=self.cfg.timeout_s
+            proc = await asyncio.to_thread(
+                subprocess.run, cmd, capture_output=True, text=True, timeout=self.cfg.timeout_s
             )
         except subprocess.TimeoutExpired as exc:
             raise ExtractorFailure(f"lineformer timed out after {self.cfg.timeout_s}s") from exc

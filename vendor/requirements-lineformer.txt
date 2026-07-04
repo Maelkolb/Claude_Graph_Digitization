@@ -1,0 +1,17 @@
+# Pinned dependency stack for the ISOLATED LineFormer environment
+# (.venv-lineformer). Matches vendor/lineformer/install.sh, CPU wheels.
+# Python 3.8-3.10 required by mmcv-full 1.x / mmdet 2.x.
+torch==1.13.1
+torchvision==0.14.1
+openmim==0.3.9
+chardet==5.2.0
+scikit-image==0.19.3
+matplotlib==3.6.3
+opencv-python-headless==4.8.1.78
+pillow==9.5.0
+scipy==1.9.3
+bresenham==0.2.1
+tqdm==4.66.4
+# mmcv-full is installed by `mim install mmcv-full==1.7.1` in the Makefile
+# (mim resolves the matching prebuilt wheel for the torch version), and
+# mmdetection is installed editable from the submodule.

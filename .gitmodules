@@ -1,0 +1,3 @@
+[submodule "vendor/lineformer"]
+	path = vendor/lineformer
+	url = https://github.com/TheJaeLal/LineFormer
